@@ -1,0 +1,74 @@
+{
+  "name": "naifrog-desktop-pet",
+  "version": "1.0.0",
+  "description": "奶蛙桌宠 — 打字爪子动、跟鼠标转头、摸头、情绪计时",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.local.naifrog.pet",
+    "productName": "NaiFrogPet",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.html",
+      "renderer.js",
+      "pet.js",
+      "assets/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "../dist"
+    },
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "npmRebuild": false
+  }
+}

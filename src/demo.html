@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>奶蛙桌宠 · 交互演示</title>
+<style>__CSS__</style>
+</head>
+<body>
+<div class="app">
+  <div class="desktop" id="desktop">
+    <div class="wall"></div>
+    <div class="menubar">
+      <div class="mb-left"><span class="apple">◉</span><b>奶蛙桌宠</b><span>文件</span><span>编辑</span><span>视图</span></div>
+      <div class="mb-right"><span id="clock">周五 16:20</span><span class="pill">⌨ 全局监听</span></div>
+    </div>
+
+    <div class="editor" id="editor">
+      <div class="ed-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="tab">notes.md</span>
+        <span class="ed-hint">在这个窗口里打字，奶蛙会跟着敲</span>
+      </div>
+      <div class="ed-body">
+        <div class="gutter">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8</div>
+        <div class="code" id="code"><span class="c"># 今天也写点东西</span>
+<span class="k">const</span> frog = <span class="s">"奶蛙"</span>;
+<span class="k">function</span> <span class="f">pat</span>(head) {
+  <span class="k">return</span> head.mood === <span class="s">"🥺"</span>;
+}
+<span class="cm">// 连续敲 5 秒它会生气</span>
+<span class="cm">// 连续敲 10 秒它会累</span>
+<span class="cm">// 停手 45 秒它会打瞌睡</span>
+<span class="caret" id="caret"></span></div>
+      </div>
+    </div>
+
+    <div class="dock" aria-hidden="true">
+      <i></i><i></i><i></i><i class="active"></i><i></i><i></i>
+    </div>
+
+    <div class="pet-layer" id="petLayer">
+      <canvas id="pet" width="340" height="300"></canvas>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <header class="brand">
+      <div class="avatar"><img id="avatar" alt="" /></div>
+      <div>
+        <h1>奶蛙桌宠</h1>
+        <p>打字 · 摸头 · 转头 · 情绪计时</p>
+      </div>
+    </header>
+
+    <section class="statebox">
+      <div class="state-row">
+        <span class="label">当前状态</span>
+        <span class="chip" id="stateChip">待机</span>
+      </div>
+      <div class="bars">
+        <div class="bar">
+          <div class="bar-top"><span>连续打字</span><b id="streakTxt">0.0s</b></div>
+          <div class="track"><i id="streakBar"></i><b class="mark" style="left:50%"></b><b class="mark end" style="left:100%"></b></div>
+          <div class="marks"><span>0s</span><span>5s 愤怒</span><span>10s 疲惫</span></div>
+        </div>
+        <div class="bar">
+          <div class="bar-top"><span>没有动静</span><b id="idleTxt">0.0s</b></div>
+          <div class="track idle"><i id="idleBar"></i><b class="mark end" style="left:100%"></b></div>
+          <div class="marks"><span>0s</span><span>45s 打瞌睡</span></div>
+        </div>
+      </div>
+      <div class="stats"><span>今日敲击 <b id="kCount">0</b></span><span>KPM <b id="kpm">0</b></span></div>
+    </section>
+
+    <section class="actions">
+      <div class="group">
+        <button class="btn primary" data-action="pet">摸摸头</button>
+        <button class="btn" data-action="click">点它一下</button>
+      </div>
+      <div class="group wrap" id="forceGroup">
+        <button class="btn ghost on" data-force="auto">自动</button>
+        <button class="btn ghost" data-force="idle">待机</button>
+        <button class="btn ghost" data-force="typing">打字</button>
+        <button class="btn ghost" data-force="look">转头</button>
+        <button class="btn ghost" data-force="angry">愤怒</button>
+        <button class="btn ghost" data-force="tired">疲惫</button>
+        <button class="btn ghost" data-force="doze">打瞌睡</button>
+        <button class="btn ghost" data-force="hop">蹦起来</button>
+        <button class="btn ghost" data-force="side">侧身</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="fast" /><span></span>10× 加速（方便看 5/10 秒）</label>
+      <label class="switch"><input type="checkbox" id="auto" /><span></span>自动演示</label>
+      <p class="tip">在页面任意位置打字 · 鼠标划过头部就是摸头 · 点身体会蹦一下（桌面版里透明区域会自动点击穿透）</p>
+    </section>
+
+    <section class="log">
+      <div class="log-top"><span>状态记录</span><button id="clearLog">清空</button></div>
+      <ul id="logList"></ul>
+    </section>
+
+    <footer class="foot">
+      <div class="thumbs">
+        <figure><img data-thumb="tired" alt=""><figcaption>图一 · 疲惫</figcaption></figure>
+        <figure><img data-thumb="angry" alt=""><figcaption>图二 · 愤怒</figcaption></figure>
+        <figure><img data-thumb="side" alt=""><figcaption>图三 · 侧身</figcaption></figure>
+        <figure><img data-thumb="hype" alt=""><figcaption>图五 · 蹦跳</figcaption></figure>
+      </div>
+      <p class="build">桌面版安装见同目录 README · 演示页可离线双击运行</p>
+    </footer>
+  </aside>
+</div>
+
+<div class="vcur" id="vcur"></div>
+<script>window.__NAIFROG_ASSETS__ = __ASSETS__;</script>
+<script>__PETJS__</script>
+<script>__DEMOJS__</script>
+</body>
+</html>

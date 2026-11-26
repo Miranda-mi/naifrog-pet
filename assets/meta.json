@@ -1,0 +1,43 @@
+{
+  "tired": {
+    "file": "tired.png",
+    "w": 619,
+    "h": 1000
+  },
+  "angry": {
+    "file": "angry.png",
+    "w": 935,
+    "h": 1000
+  },
+  "side": {
+    "file": "side.png",
+    "w": 501,
+    "h": 1000
+  },
+  "hype": {
+    "file": "hype.png",
+    "w": 884,
+    "h": 1000
+  },
+  "sheet": {
+    "w": 1536,
+    "h": 2288,
+    "cols": 8,
+    "rows": 11,
+    "frameW": 192,
+    "frameH": 208,
+    "framesPerRow": [
+      7,
+      8,
+      8,
+      4,
+      5,
+      8,
+      6,
+      6,
+      6,
+      8,
+      8
+    ]
+  }
+}
