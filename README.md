@@ -149,11 +149,5 @@ node tools/selftest.js       # 状态机 16 项断言
 - 帧表的转身是**整身转**，不是只转头（素材本身如此）
 - 视频素材自带键盘，逐键亮起失效，只剩键帽气泡
 
-## 素材与许可
-
-- 交互 / 物理 / 输入架构参考 [KuroCat](https://github.com/chanke17/KuroCat)（MIT）
-- 帧表来自 [Nitrogen216/awesome_pets](https://github.com/Nitrogen216/awesome_pets)，该仓库**未声明许可证**
-- 情绪图来自小红书（水印已清理），视频由用户提供或经百炼 Wan3 生成
-
-**代码**（`app/`、`src/`、`tools/`）按 MIT 授权，见 [LICENSE](LICENSE)。
-**素材不在代码许可范围内**，权利状态不明，因此本项目**仅建议个人自用，请勿商用或二次分发**。详见 [ASSETS-NOTICE.md](ASSETS-NOTICE.md)。
+## 使用限制
+本项目**仅限个人自用，请勿商用或二次分发**。
