@@ -1,7 +1,27 @@
+# dependencies
 node_modules/
+package-lock.json.bak
+
+# build output
 dist/
+out/
+*.dmg
+*.zip
+*.blockmap
+*.exe
+
+# macOS
+.DS_Store
+._*
+__MACOSX/
+*.app
+
+# python
 __pycache__/
 *.pyc
-*.log
-.DS_Store
-*.zip
+.venv/
+
+# editor
+.vscode/
+.idea/
+*.swp

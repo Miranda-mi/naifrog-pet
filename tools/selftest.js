@@ -33,19 +33,19 @@ function check(name, cond, extra) {
   results.push((cond ? "PASS " : "FAIL ") + name + (extra ? "  [" + extra + "]" : ""));
 }
 
-// 1. continuous typing -> angry at 5s
+// 1. continuous typing -> tired at 5s
 step(5.5, () => pet.feedKey("a"));
-check("typing 5s -> angry", pet.displayState() === "angry", "state=" + pet.displayState() + " streak=" + pet.streak.toFixed(1));
+check("typing 5s -> tired", pet.displayState() === "tired", "state=" + pet.displayState() + " streak=" + pet.streak.toFixed(1));
 
-// 2. keep typing -> tired at 10s
+// 2. keep typing -> angry at 10s
 step(5, () => pet.feedKey("a"));
-check("typing 10s -> tired", pet.displayState() === "tired", "state=" + pet.displayState() + " streak=" + pet.streak.toFixed(1));
+check("typing 10s -> angry", pet.displayState() === "angry", "state=" + pet.displayState() + " streak=" + pet.streak.toFixed(1));
 
 // 3. stop 3s -> streak resets, mood holds until 8s, then idle
 step(3.2);
 check("3s pause resets streak", pet.streak === 0, "streak=" + pet.streak);
 pet.update(0.016);
-check("still tired at 3.2s pause", pet.displayState() === "tired", "state=" + pet.displayState());
+check("still angry at 3.2s pause", pet.displayState() === "angry", "state=" + pet.displayState());
 step(5);
 check("8s pause -> idle", pet.displayState() === "idle", "state=" + pet.displayState());
 
@@ -83,6 +83,14 @@ pet.update(0.016);
 check("click head -> pet", rr === "pet" && pet.displayState() === "pet", "ret=" + rr + " state=" + pet.displayState());
 step(3.4);
 check("head pet fades after ~2.4s", pet.displayState() !== "pet", "state=" + pet.displayState());
+
+// 7c. sleeping pet: head hit zone follows the lying pose
+pet.sleepSheet = pet.sleepSheet || true;
+pet.force("doze"); pet.update(0.016);
+var sx = pet.w / 2;
+var sy = pet.cfg.baseline - pet.cfg.petH * 0.77;
+check("sleep head hit zone", pet.inHead(sx, sy), "x=" + Math.round(sx) + " y=" + Math.round(sy));
+pet.force(null);
 
 // 8. click while typing = nudge, no hop
 step(30); // idle grows again but we type

@@ -30,8 +30,8 @@ body { padding: 22px; }
   gap: 20px;
   max-width: 1320px;
   margin: 0 auto;
-  height: calc(100vh - 44px);
-  min-height: 660px;
+  height: calc(100dvh - 44px);
+  min-height: 0;
 }
 
 /* ------------------------------------------------------------ desktop */
@@ -192,8 +192,8 @@ body { padding: 22px; }
 
 .pet-layer {
   position: absolute;
-  right: 18px;
-  bottom: 34px;
+  right: 30px;
+  bottom: 52px;
   width: 340px;
   height: 300px;
   z-index: 4;
@@ -407,6 +407,41 @@ h1 { margin: 0; font-size: 17px; letter-spacing: .2px; }
 @media (max-width: 1060px) {
   body { padding: 12px; }
   .app { grid-template-columns: 1fr; height: auto; }
-  .desktop { height: 560px; }
+  .desktop { height: clamp(420px, calc(100dvh - 86px), 560px); }
   .panel { max-height: none; }
 }
+
+@media (max-height: 680px) {
+  .pet-layer { transform: scale(.86); transform-origin: bottom right; }
+  .panel { gap: 9px; }
+  .foot { display: none; }
+}
+@media (max-height: 580px) {
+  .pet-layer { transform: scale(.72); }
+  .editor { margin-top: 34px; }
+}
+
+
+.size-row { display: flex; align-items: center; gap: 10px; }
+.size-label { font-size: 12px; color: #9aa6b2; }
+.seg {
+  display: flex;
+  flex: 1;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.seg button {
+  flex: 1;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #8d99a5;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.seg button:hover { color: #cfd8e2; }
+.seg button.on { background: rgba(242, 194, 48, .18); color: #ffd76a; }

@@ -21,10 +21,18 @@
     load("assets/tired.webp"),
     load("assets/side.webp"),
     load("assets/hype.webp"),
-    load("assets/angry_head.webp")
+    load("assets/angry_head.webp"),
+    load("assets/typing.webp"),
+    load("assets/sleep.webp"),
+    load("assets/typing_angry.webp"),
+    load("assets/typing_tired.webp")
   ]).then(function (i) {
     var pet = new window.NaiFrogPet(canvas, {
       sheet: i[0],
+      typing: i[6],
+      sleep: i[7],
+      angryTyping: i[8],
+      tiredTyping: i[9],
       stills: { angry: i[1], tired: i[2], side: i[3], hype: i[4], angryHead: i[5] }
     });
     pet.setViewScale(scale);

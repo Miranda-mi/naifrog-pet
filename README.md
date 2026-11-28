@@ -1,150 +1,161 @@
 # 奶蛙桌宠 · NaiFrog Pet
 
-把 KuroCat 的「全局输入感知 + 弹簧物理 + 转头跟随 + 摸头」思路，换到奶蛙身上的一套可运行实现。
+桌面宠物（Electron + Canvas 2D）。它会跟着你的鼠标转头、你打字时抱出小键盘、连续打字久了开始疲惫和生气、闲置后打盹、摸头会闭眼享受。
 
-## 项目里有什么
+同一套渲染与状态机核心（`src/pet.js`）同时驱动两个形态：
 
-| 位置 | 内容 |
-| --- | --- |
-| `01-先看演示.html` | 单文件演示页，双击即看，**建议先开这个** |
-| `app/` | Electron 桌面版源码与构建配置 |
-| `src/`、`assets/`、`tools/` | 共用渲染核心、素材、构建与自测脚本 |
-| `demo/` | 单文件演示页构建产物 |
-| `预览/` | 十种状态总览图 + 演示页截图 |
-| `Codex宠物pet/naifrog/` | 可直接放进 Codex App 的宠物文件夹 |
+| 形态 | 位置 | 说明 |
+| --- | --- | --- |
+| 单文件演示页 | [`demo/奶蛙桌宠-演示.html`](demo/奶蛙桌宠-演示.html) | 双击即看，离线、零依赖，右侧面板可强制预览各状态 |
+| 桌面版 | [`app/`](app/) | Electron，透明置顶窗口 + 全局键盘感知 + 托盘菜单 |
+| Codex 宠物包 | [`codex-pet/`](codex-pet/) | `pet.json` + 帧表，可直接放进 Codex App 当宠物 |
 
-macOS / Windows 安装包不提交到 Git（超过 GitHub 单文件限制）；可在 Releases 下载（如已发布），或按下方命令本地构建。
-
-项目包含单文件演示页、跨平台桌面版源码和构建配置。
+![十种状态](docs/previews/十种状态.jpg)
 
 ---
 
-## 一、原项目是怎么做的（KuroCat 拆解）
+## 快速开始
 
-| 层 | KuroCat 的做法 | 对我们的意义 |
-| --- | --- | --- |
-| 窗口 | Swift `NSPanel`，无边框 + 透明 + 置顶，360×320 画布，60fps 重绘 | 桌宠必须"透明、置顶、点击穿透"，这套参数可直接沿用 |
-| 输入 | `IOHIDManager`（HID 硬件层）+ `CGEventTap` 全局事件 + 本地 `NSEvent`，三层兜底 | 打字检测要全局、要能识别长按/组合键；macOS 必须授予「输入监控」 |
-| 物理 | 一维/二维弹簧（stiffness + damping），爪子和头部都是弹簧追目标点 | 让所有动作有"肉感"，不用关键帧也能自然 |
-| 转头 | 用光标相对头部的向量算 yaw/pitch，头、耳、眼分层做 2.5D 视差 | 我们的奶蛙没有分层，改用帧表里的转身序列近似 |
-| 情绪 | 45 秒无输入进入睡眠；快速甩鼠标进入"狩猎"；摸头累积强度 | 情绪用"计时器 + 强度衰减"驱动，不靠随机 |
-| 渲染 | **纯 CoreGraphics 程序化画猫**（1666 行，没有一张图片） | 这是关键：KuroCat 不能"换个素材"，改奶蛙等于重写整个渲染器 |
-| 三端 | macOS Swift + Windows C++/GDI+ + Linux C++/Cairo 三套并行 | 换角色要维护三份代码，成本高 |
+### 只看效果（不用装任何东西）
 
-**结论：可行，但不要直接改 KuroCat 的渲染器。** 正确做法是保留它的输入/物理/状态机思路，把渲染换成图片帧动画，并合并成一套跨平台代码（Electron + Canvas 2D）。本项目就是这么做的，渲染核心 `src/pet.js` 同时被演示页和桌面版复用。
+双击 `demo/奶蛙桌宠-演示.html`：在页面里随便打字，键盘会出现在手下面；点它的头是摸头，点身体会蹦一下；右侧面板可切换 75% / 100% / 125% / 150%，勾「10× 加速」可以快速看到 5 / 10 / 45 秒的情绪切换。
 
-## 二、素材的关键发现
+![演示页总览](docs/previews/演示页总览.png)
 
-你发的 5 张图是**静帧**，无法直接做出"爪子动 / 转头 / 打瞌睡"。但 `Nitrogen216/awesome_pets` 里的 `naifrog` 是一个 **8 列 × 11 行、192×208/格的帧表**（87 帧），正好覆盖：
-
-- 待机呼吸、眨眼（第 1 行）
-- 走/跑（第 2–3 行）
-- 挥手（第 4 行）
-- 捧肚大笑（第 5 行）；闭眼微笑（第 1 行）→ 摸头
-- 困倦蹲下、闭眼（第 6 行）→ 打瞌睡 / 疲惫
-- 双手在胸前（第 7 行）→ 打字
-- 托腮、抱臂、叉腰（第 8–9 行）
-- 整身转身序列（第 10 行）→ 跟鼠标转头
-- 侧身（第 11 行）
-
-你的四张图这样用：
-
-| 你的图 | 用途 | 实现 |
-| --- | --- | --- |
-| 图一（低头疲惫） | 连续打字 10 秒 | 整身静帧 + 缓慢呼吸，停手 8 秒回落 |
-| 图二（大眼球特写） | 连续打字 5 秒愤怒 | 做成「怒气爆发」：头部冲屏 1 秒；之后落到抱臂嘟嘴帧 + 💢 + 蒸汽持续生气 |
-| 图三（侧身捧肚） | 点击落点 | 点击后先播图五蹦跳，落地切图三并保持约 2.6 秒 |
-| 图五（张开双臂） | 点击起跳 | 起跳帧 + 抛物线位移 + 挤压拉伸 |
-
-素材处理脚本在 `tools/prep_assets.py`：白底抠图、去阴影、去小红书水印、按 1000px 统一高度。
-
-## 三、行为与阈值
-
-| 触发 | 表现 | 参数（`src/pet.js` 顶部 `CFG`） |
-| --- | --- | --- |
-| 任意位置打字 | 怀里出现迷你键盘，双手在键盘上方交替敲击；每个键按下时对应键位亮起 + 键帽气泡 + 身体轻压 | `paws` 帧序列 + `drawKeyboard()` |
-| 连续打字 ≥ 5s | 愤怒：抱臂嘟嘴 + 蒸汽 + 两枚 💢 + 抖动；进入瞬间头部冲屏 1 秒（之后不再打字） | `angryAt: 5` |
-| 连续打字 ≥ 10s | 疲惫：图一低头站姿，静止不做呼吸缩放 | `tiredAt: 10` |
-| 停手 8s | 愤怒/疲惫回落待机 | `calmAfter: 8` |
-| 闲置 45s | 打瞌睡：固定蹲睡姿势 + Zzz，不做呼吸缩放 | `sleepAt: 45` |
-| 鼠标靠近 | 光标进入约 3 个身位内就持续跟着转（整身 -90°~+90°，左右镜像），停下也保持朝向，远离回正 | `yaw` 弹簧 + `nearHold` 滞回 |
-| 点击头部 | 摸头：闭眼微笑 + 爱心/星星 + 极慢的轻晃，持续约 2.4 秒（鼠标划过不再触发） | `petHead()` |
-| 闲置时点身体 | 图五蹦起 → 落地图三侧身，约 2.6 秒后回待机 | `clickHold: 2.6` |
-| 打字中点身体 | 不蹦跳，只歪一下 + 「?」气泡（"别闹"） | — |
-
-**"连续"的定义**：两次按键间隔 ≤ 3 秒就算连续；超过 3 秒清零重计（`CFG.gap`）。点击会打断连续计数。
-
-## 四、操作
-
-- **拖动**：按住身体拖动换位置；位置会记住。
-- **打字**：任意软件里敲字，它会抱出迷你键盘，按键亮起。
-- **摸头**：点一下它的头顶（点一次享受 2.4 秒）。
-- **点击**：点身体蹦一下；点头顶等于摸头。
-- **右键**：菜单（大小、回右下角、键盘监听状态、退出）。
-- **托盘/菜单栏图标**：单击隐藏/显示。
-
-### macOS 权限
-
-桌面版需要「输入监控」才能全局感知打字：
-系统设置 → 隐私与安全性 → **输入监控** → 勾选 `NaiFrogPet`（首次运行会弹提示，也可以从右键菜单直接打开该设置页）。
-没授权时桌宠仍会显示、会跟随鼠标、能摸头，但不会对打字做出反应。
-
-### 首次打开被拦
-
-安装包**没有签名/公证**，macOS 会提示"无法验证开发者"：
-
-1. 右键 App → **打开** → 再点"打开"；或
-2. 终端执行：`xattr -dr com.apple.quarantine /Applications/NaiFrogPet.app`
-
-Windows 首次运行 SmartScreen 提示时点「更多信息 → 仍要运行」。
-
-## 五、从源码运行/构建
+### 从源码跑桌面版
 
 ```bash
 cd app
-npm ci
-npm start            # 开发运行（需要 Node 18+）
-npm run dist:mac     # 出 macOS 包（在 mac 上执行）
-npm run dist:win     # 出 Windows 包（在 Windows 上执行最稳）
+npm install
+npm start
 ```
 
-运行状态机自测：`node tools/selftest.js`。
+### 打包
 
-改阈值：`src/pet.js` 顶部 `CFG`（愤怒 5s / 疲惫 10s / 瞌睡 45s / 停顿 3s / 回落 8s）。
-改完执行 `python3 tools/build_demo.py` 重新生成演示页；桌面版还需把 `src/pet.js` 复制到 `app/pet.js`。
-
-## 六、换成别的角色（复用这套框架）
-
-1. 准备 8×11 网格帧表（每格 192×208，角色高 198、脚底在 y=203），或改 `SHEET` 常量适配你的网格。
-2. 替换 `assets/spritesheet.webp`，并在 `src/pet.js` 的 `ROW` 里改行号映射。
-3. 四张情绪/动作静帧替换 `assets/*.png`，跑 `tools/prep_assets.py`（路径在脚本顶部）。
-4. 阈值和动作优先级都在 `displayState()` 与 `update()` 里，按需改。
-
-## 七、目录
-
-```
-naifrog-pet/
-├── assets/                  帧表 + 处理后的四张图 + meta.json
-├── src/                     共用核心（pet.js = 渲染 + 物理 + 状态机）
-│   ├── demo.html/css/js     演示页
-├── demo/奶蛙桌宠-演示.html   构建产物（单文件，离线）
-├── app/                     Electron 桌面版（main/preload/renderer）
-├── tools/                   素材处理、演示构建、无头状态机自测
-├── dist/                    打包产物（mac / win）
-└── README.md
+```bash
+cd app
+npm run dist:mac     # 在 macOS 上执行，产出 arm64 zip / dir
+npm run dist:win     # 建议在 Windows 上执行
 ```
 
-## 八、素材与许可
+打包前 `app/pet.js` 需要是最新的：`cp ../src/pet.js ./pet.js`（渲染核心双份存放，演示页由 `python3 tools/build_demo.py` 重新生成）。
 
-- 交互/物理/输入架构参考 [KuroCat](https://github.com/chanke17/KuroCat)（MIT）。
-- 奶蛙帧表来自 [Nitrogen216/awesome_pets](https://github.com/Nitrogen216/awesome_pets)，该仓库**未声明许可证**；四张图来自小红书，带原作者水印（已清理）。**仅建议个人自用，不要商用或二次分发。**
-- 本项目代码可视为 MIT；素材权利不在代码许可范围内。
+---
 
-## 九、已知限制 / 未验证项
+## 行为与阈值
 
-- macOS arm64 修复版已在本机实机启动验证；演示页（同一套渲染/状态机代码）已用无头浏览器逐状态截图验证，状态机另有 13 项自动断言（`node tools/selftest.js`）。
-- macOS 包仅 **arm64**；Intel Mac 需要自行执行 `npm run dist:mac -- --x64`。
-- Windows x64 包已完成 CRC、PE 架构、ASAR 与源码一致性校验，但未在 Windows 实机运行；若打不开，在 Windows 上进入 `app/` 执行 `npm ci && npm run dist:win`。
-- 帧表转身是**整身转**，不是只转头；这是素材本身决定的。
-- 打字检测依赖 uiohook-napi 的低层键盘钩子；个别安全软件/游戏反作弊可能拦截。
-- 帧表转身行（第 11 行）角色偏小，已只使用第 10 行做转头。
+阈值都在 [`src/pet.js`](src/pet.js) 顶部的 `CFG`。
+
+| 触发 | 表现 | 参数 |
+| --- | --- | --- |
+| 任意位置打字 | 26 帧循环，抱着奶油色小键盘敲，键帽气泡 + 身体轻压 | `assets/typing.webp` |
+| 连续打字 ≥ 5s | 疲惫：慢敲、眼皮耷拉、有汗滴 | `tiredAt: 5` |
+| 连续打字 ≥ 10s | 愤怒：边敲边生气，叠加 💢 + 蒸汽 + 抖动 | `angryAt: 10` |
+| 停手 8s | 愤怒 / 疲惫回落待机 | `calmAfter: 8` |
+| 闲置 45s | 打瞌睡：坐着呼吸，头顶飘小 z | `sleepAt: 45` |
+| 鼠标靠近 | 整身跟随光标转（-90°~+90°，左右镜像），远离回正 | `yaw` 弹簧 + `nearHold` 滞回 |
+| 点头顶 | 摸头：闭眼微笑 + 爱心星星，约 2.4s | `petHead()` |
+| 闲置时点身体 | 蹦起 → 落地侧身，约 2.6s 后回待机 | `clickHold: 2.6` |
+| 打字中点身体 | 不蹦跳，歪一下 + 「?」气泡 | — |
+
+「连续」的定义：两次按键间隔 ≤ 3 秒算连续，超过 3 秒清零重计（`CFG.gap`）。
+
+## 操作
+
+- **拖动**：按住身体拖动换位置，位置会记住
+- **右键**：菜单（大小 / 回右下角 / 键盘监听状态 / 打开输入监控设置 / 退出）
+- **托盘图标**：单击隐藏 / 显示
+- **macOS 权限**：系统设置 → 隐私与安全性 → **输入监控** → 勾选 `NaiFrogPet`。没授权时桌宠仍会显示、跟随鼠标、能摸头，但不会对打字有反应
+
+---
+
+## 已知问题与修复：macOS 提示「已损坏」
+
+**症状**：从 zip 解压后双击 `NaiFrogPet.app`，系统提示「应用已损坏，你应该将它移到废纸篓」，右键「打开」也无效。
+
+**根因**（两处，必须一起修）：
+
+1. **bundle 没有重新签名。** 主可执行文件里只剩 Electron 自带的 linker ad-hoc 签名，`Info.plist=not bound`、`Sealed Resources=none`，但 `_CodeSignature` 却存在。于是 `codesign` 校验直接失败：
+
+   ```
+   $ codesign --verify --deep --strict NaiFrogPet.app
+   NaiFrogPet.app: code has no resources but signature indicates they must be present
+   ```
+
+   这种「签名结构损坏」被 Gatekeeper 统一报成「已损坏」，而不是「无法验证开发者」——所以右键「打开」也没有用。
+
+2. **`ElectronAsarIntegrity` 记录的哈希与实际 `app.asar` 不一致**（asar 在打包后被替换过）。签名修好之后 Electron 才会真正启用 asar 完整性校验，哈希不对就会直接启动失败。
+
+**修复**：仓库内提供可复现脚本 [`tools/fix_mac_bundle.sh`](tools/fix_mac_bundle.sh)。
+
+```bash
+./tools/fix_mac_bundle.sh /Applications/NaiFrogPet.app
+```
+
+它做四件事：清 quarantine / 扩展属性 → 把 `Info.plist` 里的 asar 哈希改成实际值 → 由内到外 ad-hoc 深度重签名 → 校验。
+
+**修复后**：
+
+```
+$ codesign --verify --deep --strict NaiFrogPet.app
+NaiFrogPet.app: valid on disk
+NaiFrogPet.app: satisfies its Designated Requirement
+
+$ spctl --assess --type execute NaiFrogPet.app
+NaiFrogPet.app: rejected        # 未公证，但不再是「已损坏」
+```
+
+此时首次打开会落到正常的「无法验证开发者」流程：右键 App → **打开** → 再点「打开」；或直接清除隔离：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NaiFrogPet.app
+```
+
+> 彻底摆脱这一步只有一个办法：用 Apple Developer ID 证书签名并公证（`codesign --deep --options runtime` + `notarytool submit`）。本仓库的构建默认是 ad-hoc 签名。
+
+## Windows
+
+`NaiFrogPet-1.0.0-win.zip` 是 x64 免安装包：整包解压到固定目录后双击 `NaiFrogPet.exe`（不要只拷 exe 出来）。首次运行 SmartScreen 会拦，点「更多信息 → 仍要运行」。
+
+## 已知限制
+
+- 打字检测依赖 `uiohook-napi` 的低层键盘钩子，个别安全软件 / 游戏反作弊会拦截
+- 视频素材自带键盘，逐键亮起失效，只剩键帽气泡
+- 帧表的转身是**整身转**，不是只转头
+- macOS 包仅 arm64；Intel Mac 需要 `npm run dist:mac -- --x64`
+- 未做代码签名与公证，见上节
+
+---
+
+## 目录结构
+
+```
+.
+├── app/                    Electron 桌面版（main / preload / renderer + pet.js）
+│   ├── assets/             打包进 app.asar 的素材副本
+│   └── build/              图标（icon.png / tray.png）
+├── src/                    共用核心：pet.js（渲染 + 物理 + 状态机）、演示页
+├── demo/                   演示页构建产物（单文件、离线）
+├── codex-pet/              Codex App 宠物包（pet.json + 帧表）
+├── assets/                 帧表 + 视频抽帧 + 情绪静帧
+├── tools/                  prep_assets / grade_assets / build_demo / selftest / fix_mac_bundle
+├── docs/                   演示页副本、预览图
+└── 素材/gen/                Wan3 生成的原始视频
+```
+
+## 自测
+
+```bash
+node tools/selftest.js       # 状态机 16 项断言
+```
+
+---
+
+## 素材与许可
+
+- 交互 / 物理 / 输入架构参考 [KuroCat](https://github.com/chanke17/KuroCat)（MIT）
+- 奶蛙帧表来自 [Nitrogen216/awesome_pets](https://github.com/Nitrogen216/awesome_pets)，该仓库**未声明许可证**
+- 四张情绪图来自小红书，带原作者水印（已清理）；打字 / 愤怒 / 疲惫 / 睡觉视频由用户提供或通过百炼 Wan3 生成
+
+**代码**（`app/`、`src/`、`tools/`）按 MIT 授权，见 [LICENSE](LICENSE)。
+**素材不在代码许可范围内**：帧表与图片权利状态不明，视频为自用生成物，因此本项目**仅建议个人自用，不要商用或二次分发**。详见 [ASSETS-NOTICE.md](ASSETS-NOTICE.md)。

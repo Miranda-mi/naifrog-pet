@@ -28,8 +28,8 @@
 <span class="k">function</span> <span class="f">pat</span>(head) {
   <span class="k">return</span> head.mood === <span class="s">"🥺"</span>;
 }
-<span class="cm">// 连续敲 5 秒它会生气</span>
-<span class="cm">// 连续敲 10 秒它会累</span>
+<span class="cm">// 连续敲 5 秒它会累</span>
+<span class="cm">// 连续敲 10 秒它会生气</span>
 <span class="cm">// 停手 45 秒它会打瞌睡</span>
 <span class="caret" id="caret"></span></div>
       </div>
@@ -62,7 +62,7 @@
         <div class="bar">
           <div class="bar-top"><span>连续打字</span><b id="streakTxt">0.0s</b></div>
           <div class="track"><i id="streakBar"></i><b class="mark" style="left:50%"></b><b class="mark end" style="left:100%"></b></div>
-          <div class="marks"><span>0s</span><span>5s 愤怒</span><span>10s 疲惫</span></div>
+          <div class="marks"><span>0s</span><span>5s 疲惫</span><span>10s 愤怒</span></div>
         </div>
         <div class="bar">
           <div class="bar-top"><span>没有动静</span><b id="idleTxt">0.0s</b></div>
@@ -91,6 +91,15 @@
       </div>
       <label class="switch"><input type="checkbox" id="fast" /><span></span>10× 加速（方便看 5/10 秒）</label>
       <label class="switch"><input type="checkbox" id="auto" /><span></span>自动演示</label>
+      <div class="size-row">
+        <span class="size-label">大小</span>
+        <div class="seg" id="sizeSeg">
+          <button data-size="0.75">75%</button>
+          <button data-size="1" class="on">100%</button>
+          <button data-size="1.25">125%</button>
+          <button data-size="1.5">150%</button>
+        </div>
+      </div>
       <p class="tip">在页面任意位置打字 · 鼠标划过头部就是摸头 · 点身体会蹦一下（桌面版里透明区域会自动点击穿透）</p>
     </section>
 

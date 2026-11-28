@@ -43,7 +43,7 @@
   }
 
   function boot(sheet, stills) {
-    var pet = new window.NaiFrogPet(canvas, { sheet: sheet, stills: stills });
+    var pet = new window.NaiFrogPet(canvas, { sheet: sheet, typing: stills.typing, sleep: stills.sleep, angryTyping: stills.angryTyping, tiredTyping: stills.tiredTyping, stills: stills });
     window.__pet = pet;
 
     if (BARE) document.getElementById("panel").style.display = "none";
@@ -157,6 +157,26 @@
       b.addEventListener("click", function () { setForce(b.getAttribute("data-force")); });
     });
 
+    function applySize(s) {
+      pet.setViewScale(s);
+      layer.style.width = pet.w + "px";
+      layer.style.height = pet.h + "px";
+      canvas.style.width = pet.w + "px";
+      canvas.style.height = pet.h + "px";
+      document.querySelectorAll("#sizeSeg button").forEach(function (b) {
+        b.classList.toggle("on", Math.abs(parseFloat(b.getAttribute("data-size")) - s) < 0.01);
+      });
+      try { localStorage.setItem("naifrog.size", String(s)); } catch (e) {}
+    }
+    document.querySelectorAll("#sizeSeg button").forEach(function (b) {
+      b.addEventListener("click", function () { applySize(parseFloat(b.getAttribute("data-size"))); });
+    });
+    var savedSize = 1;
+    try { savedSize = parseFloat(localStorage.getItem("naifrog.size") || "1") || 1; } catch (e) {}
+    if (savedSize !== 1) applySize(savedSize);
+    var sizeParam = parseFloat(params.get("size") || "0");
+    if (sizeParam > 0) applySize(sizeParam);
+
     var fast = document.getElementById("fast");
     fast.addEventListener("change", function () {
       fastOn = fast.checked;
@@ -181,6 +201,7 @@
         document.body.setAttribute("data-click", pet.click ? pet.click.start.toFixed(1) : "-");
         document.body.setAttribute("data-track", pet.particles.length + "|" + pet.keyboardAmt.value.toFixed(2));
         document.body.setAttribute("data-auto", (autoOn ? "1" : "0") + "|" + autoIdx + "|" + cycleStart.toFixed(1) + "|" + (typingTimer ? "1" : "0"));
+        document.body.setAttribute("data-sheets", (pet.typingSheet ? "1" : "0") + "|" + (pet.sleepSheet ? "1" : "0"));
       }, 250);
     }
 
@@ -215,8 +236,8 @@
       if (s.state === lastLoggedState) return;
       if (["angry", "tired", "doze", "pet", "hop", "side"].indexOf(s.state) >= 0) {
         var txt = {
-          angry: "连续打字 5 秒，生气了（图二）",
-          tired: "连续打字 10 秒，累瘫了（图一）",
+          angry: "连续打字 10 秒，生气了",
+          tired: "连续打字 5 秒，累瘫了",
           doze: "闲置 45 秒，打瞌睡",
           pet: "被摸头，眯眼享受",
           hop: "蹦起来（图五）",
@@ -233,9 +254,10 @@
     var autoScript = [
       { at: 0, fn: function () { vcur.classList.remove("on"); } },
       { at: 0.2, fn: function () { startTypingBurst(); } },
-      { at: 6, fn: function () { logged(pet, "自动", "已经气鼓鼓了，继续敲"); } },
-      { at: 11, fn: function () { stopTypingBurst(); logged(pet, "自动", "停手，看它累瘫"); } },
-      { at: 57, fn: function () { moveVirtualTo("head"); } },
+      { at: 6, fn: function () { logged(pet, "自动", "5 秒就累了，继续敲"); } },
+      { at: 10.5, fn: function () { logged(pet, "自动", "10 秒，毛了"); } },
+      { at: 12, fn: function () { stopTypingBurst(); logged(pet, "自动", "停手，看它消气"); } },
+      { at: 57.5, fn: function () { moveVirtualTo("head"); } },
       { at: 59, fn: function () { pet.forcePet(2.2); } },
       { at: 62, fn: function () { moveVirtualTo("body"); } },
       { at: 63, fn: function () { pet.hop(); } }
@@ -325,6 +347,13 @@
       pet.force(cfg[0]);
       pet.t = 2 + cfg[1];
       if (cfg[0] === "angry") pet.angerBurst = pet.t - (SHOT === "angerburst" ? 0.26 : 2);
+      if (cfg[0] === "doze") {
+        for (var zi = 0; zi < 3; zi++) {
+          pet.spawnZ();
+          var zp = pet.particles[pet.particles.length - 1];
+          zp.age = zi * 0.6; zp.y -= zi * 10;
+        }
+      }
       if (cfg[0] === "typing") {
         pet.feedKey("a"); pet.keyboardAmt.value = 1; pet.keyFlashAt = pet.t - 0.04;
       }
@@ -354,8 +383,12 @@
     load(A.stills && A.stills.tired),
     load(A.stills && A.stills.side),
     load(A.stills && A.stills.hype),
-    load(A.stills && A.stills.angryHead)
+    load(A.stills && A.stills.angryHead),
+    load(A.typing),
+    load(A.sleep),
+    load(A.angryTyping),
+    load(A.tiredTyping)
   ]).then(function (imgs) {
-    boot(imgs[0], { angry: imgs[1], tired: imgs[2], side: imgs[3], hype: imgs[4], angryHead: imgs[5] });
+    boot(imgs[0], { angry: imgs[1], tired: imgs[2], side: imgs[3], hype: imgs[4], angryHead: imgs[5], typing: imgs[6], sleep: imgs[7], angryTyping: imgs[8], tiredTyping: imgs[9] });
   });
 })();

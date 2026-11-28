@@ -28,7 +28,11 @@ def main():
     petjs = open(os.path.join(ROOT, "src", "pet.js")).read()
     demojs = open(os.path.join(ROOT, "src", "demo.js")).read()
 
-    assets = {"sheet": data_uri_webp(os.path.join(ROOT, "assets", "spritesheet.webp")), "stills": {}}
+    assets = {"sheet": data_uri_webp(os.path.join(ROOT, "assets", "spritesheet.webp")),
+              "typing": data_uri_webp(os.path.join(ROOT, "assets", "typing.webp")),
+              "sleep": data_uri_webp(os.path.join(ROOT, "assets", "sleep.webp")),
+              "angryTyping": data_uri_webp(os.path.join(ROOT, "assets", "typing_angry.webp")),
+              "tiredTyping": data_uri_webp(os.path.join(ROOT, "assets", "typing_tired.webp")), "stills": {}}
     for name in ASSETS:
         key = "angryHead" if name == "angry_head" else name
         assets["stills"][key] = data_uri_webp(os.path.join(ROOT, "assets", f"{name}.png"), TARGET_STILL_W)

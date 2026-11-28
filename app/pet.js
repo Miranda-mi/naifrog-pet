@@ -16,8 +16,8 @@
     canvasH: 300,
     baseline: 272,      // feet y
     gap: 3.0,           // seconds of silence that break a typing streak
-    angryAt: 5,
-    tiredAt: 10,
+    angryAt: 10,
+    tiredAt: 5,
     sleepAt: 45,
     calmAfter: 8,       // stop typing this long -> mood fades
     petFade: 0.45,
@@ -53,6 +53,10 @@
     this.h = this.cfg.canvasH;
     this.dpr = Math.min(global.devicePixelRatio || 1, 2);
     this.sheet = assets.sheet;
+    this.typingSheet = assets.typing || null;
+    this.sleepSheet = assets.sleep || null;
+    this.angrySheet = assets.angryTyping || null;
+    this.tiredSheet = assets.tiredTyping || null;
     this.stills = assets.stills;
     this.mirrorSheet = assets.sheetMirror || null;
 
@@ -266,6 +270,15 @@
     var cx = this.w / 2 + this.leanX.value;
     var cy = this.cfg.baseline - this.cfg.petH * 0.86;
     var rx = this.cfg.petH * 0.27, ry = this.cfg.petH * 0.26;
+    if (this.displayState() === "doze" && this.sleepSheet) {
+      cx = this.w / 2;
+      cy = this.cfg.baseline - this.cfg.petH * 0.77;
+      rx = this.cfg.petH * 0.30; ry = this.cfg.petH * 0.24;
+    } else if (this.displayState() === "tired" && this.tiredSheet) {
+      cx = this.w / 2;
+      cy = this.cfg.baseline - this.cfg.petH * 0.55;
+      rx = this.cfg.petH * 0.30; ry = this.cfg.petH * 0.24;
+    }
     var dx = (x - cx) / rx, dy = (y - cy) / ry;
     return dx * dx + dy * dy <= 1;
   };
@@ -274,6 +287,15 @@
     var cx = this.w / 2 + this.leanX.value;
     var cy = this.cfg.baseline - this.cfg.petH * 0.40;
     var rx = this.cfg.petH * 0.36, ry = this.cfg.petH * 0.48;
+    if (this.displayState() === "doze" && this.sleepSheet) {
+      cx = this.w / 2;
+      cy = this.cfg.baseline - this.cfg.petH * 0.32;
+      rx = this.cfg.petH * 0.42; ry = this.cfg.petH * 0.32;
+    } else if (this.displayState() === "tired" && this.tiredSheet) {
+      cx = this.w / 2;
+      cy = this.cfg.baseline - this.cfg.petH * 0.30;
+      rx = this.cfg.petH * 0.42; ry = this.cfg.petH * 0.34;
+    }
     var dx = (x - cx) / rx, dy = (y - cy) / ry;
     return dx * dx + dy * dy <= 1;
   };
@@ -311,8 +333,8 @@
       this.streak = t - this.streakStart;
     }
 
-    if (this.streak >= c.tiredAt) this.mood = "tired";
-    else if (this.streak >= c.angryAt) this.mood = "angry";
+    if (this.streak >= c.angryAt) this.mood = "angry";
+    else if (this.streak >= c.tiredAt) this.mood = "tired";
     else if (this.mood && t - this.lastKeyT > c.calmAfter) this.mood = null;
     if (this.mood && t - this.lastKeyT > c.calmAfter) {
       this.mood = null;
@@ -458,8 +480,10 @@
   };
 
   Pet.prototype.spawnZ = function () {
+    var zx = this.w / 2 + 40, zy = this.cfg.baseline - this.cfg.petH * 0.75;
+    if (this.sleepSheet) { zx = this.w / 2 + this.cfg.petH * 0.12; zy = this.cfg.baseline - this.cfg.petH * 0.74; }
     this.particles.push({
-      kind: "z", x: this.w / 2 + 40, y: this.cfg.baseline - this.cfg.petH * 0.75,
+      kind: "z", x: zx, y: zy,
       vx: 12, vy: -26, grav: 0, age: 0, life: 2.4, size: 12
     });
   };
@@ -484,7 +508,7 @@
     var side = Math.random() < 0.5 ? -1 : 1;
     this.particles.push({
       kind: "steam", x: this.w / 2 + side * this.cfg.petH * 0.26,
-      y: this.cfg.baseline - this.cfg.petH * 0.92,
+      y: this.cfg.baseline - (this.angrySheet ? this.cfg.petH * 0.80 : this.cfg.petH * 0.92),
       vx: side * 10, vy: -22, grav: 0, age: 0, life: 0.9, size: 8 + Math.random() * 6
     });
   };
@@ -508,6 +532,31 @@
     };
   };
 
+  Pet.prototype.moodFrame = function (sheet, i) {
+    var s = this.cfg.petH / SHEET.charH;
+    var dw = SHEET.fw * s, dh = SHEET.fh * s;
+    return { img: sheet, sx: i * SHEET.fw, sy: 0, sw: SHEET.fw, sh: SHEET.fh,
+             dw: dw, dh: dh, dx: -dw / 2, dy: -(SHEET.feet) * s };
+  };
+
+  Pet.prototype.sleepFrame = function (i) {
+    var s = this.cfg.petH / SHEET.charH;
+    var dw = SHEET.fw * s, dh = SHEET.fh * s;
+    return {
+      img: this.sleepSheet, sx: i * SHEET.fw, sy: 0, sw: SHEET.fw, sh: SHEET.fh,
+      dw: dw, dh: dh, dx: -dw / 2, dy: -(SHEET.feet) * s
+    };
+  };
+
+  Pet.prototype.typingFrame = function (i) {
+    var s = this.cfg.petH / SHEET.charH;
+    var dw = SHEET.fw * s, dh = SHEET.fh * s;
+    return {
+      img: this.typingSheet, sx: i * SHEET.fw, sy: 0, sw: SHEET.fw, sh: SHEET.fh,
+      dw: dw, dh: dh, dx: -dw / 2, dy: -(SHEET.feet) * s
+    };
+  };
+
   Pet.prototype.still = function (img) {
     if (!img) return null;
     var s = this.cfg.petH / img.height;
@@ -524,6 +573,7 @@
 
     switch (st) {
       case "typing": {
+        if (this.typingSheet) return this.typingFrame(Math.floor(t * 14) % 24);
         var seq = [1, 2, 3, 4, 3, 2];
         var i = Math.floor(t * 11) % seq.length;
         var f0 = this.frame(ROW.paws, seq[i]);
@@ -533,10 +583,13 @@
       case "pet":
         return this.frame(ROW.idle, 2);
       case "doze":
+        if (this.sleepSheet) return this.sleepFrame(Math.floor(t * 9) % 20);
         return this.frame(ROW.sleepy, 4);
       case "tired":
+        if (this.tiredSheet) return this.moodFrame(this.tiredSheet, Math.floor(t * 9) % 24);
         return this.still(this.assets.stills.tired);
       case "angry":
+        if (this.angrySheet) return this.moodFrame(this.angrySheet, Math.floor(t * 14) % 20);
         return this.frame(ROW.grumpy, 2);
       case "hop":
         return this.still(this.assets.stills.hype);
@@ -575,7 +628,9 @@
     ctx.globalAlpha = 0.16 * shadowScale;
     ctx.fillStyle = "#1b1710";
     ctx.beginPath();
-    ctx.ellipse(this.w / 2 + this.leanX.value, c.baseline - 2, c.petH * 0.33 * shadowScale, c.petH * 0.055 * shadowScale, 0, 0, Math.PI * 2);
+    var sw = (this.displayState() === "doze" && this.sleepSheet) ? 0.44 : 0.33;
+    var shh = (this.displayState() === "doze" && this.sleepSheet) ? 0.045 : 0.055;
+    ctx.ellipse(this.w / 2 + this.leanX.value, c.baseline - 2, c.petH * sw * shadowScale, c.petH * shh * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -598,11 +653,11 @@
     }
 
     var kb = this.keyboardAmt.value;
-    if (kb > 0.02) this.drawKeyboard(ctx, kb);
+    if (kb > 0.02 && !this.typingSheet) this.drawKeyboard(ctx, kb);
     ctx.restore();
 
     // angry burst overlay (head lunge)
-    if (st === "angry") {
+    if (st === "angry" && !this.angrySheet) {
       var e = this.t - this.angerBurst;
       if (e < 1.1) this.drawAngryBurst(ctx, e);
     }
@@ -615,8 +670,8 @@
 
   Pet.prototype.drawKeyboard = function (ctx, amt) {
     var H = this.cfg.petH;
-    var w = H * 0.50, h = H * 0.205;
-    var cx = 0, cy = -H * 0.455;
+    var w = H * (this.cfg.kbW || 0.46), h = H * (this.cfg.kbH || 0.19);
+    var cx = 0, cy = -H * (this.cfg.kbY || 0.43);
     var r = H * 0.028;
     var pressed = (this.t - this.keyFlashAt < 0.16) ? this.keyFlashIdx : -1;
     var pressK = clamp(1 - (this.t - this.keyFlashAt) / 0.16, 0, 1);
@@ -731,7 +786,7 @@
     if (this.displayState() !== "angry") return;
     var t = this.t;
     var cx = this.w / 2 + this.cfg.petH * 0.26;
-    var cy = this.cfg.baseline - this.cfg.petH * 0.92;
+    var cy = this.cfg.baseline - (this.angrySheet ? this.cfg.petH * 0.78 : this.cfg.petH * 0.92);
     var pulse = 1 + Math.sin(t * 8) * 0.10;
     ctx.save();
     ctx.textAlign = "center";
