@@ -71,9 +71,21 @@ npm run dist:win     # 建议在 Windows 上执行
 ## 操作
 
 - **拖动**：按住身体拖动换位置，位置会记住
-- **右键**：菜单（大小 / 回右下角 / 键盘监听状态 / 打开输入监控设置 / 退出）
+- **右键**：菜单（大小 / 回右下角 / 键盘监听状态 / 打开辅助功能设置 / 退出）
 - **托盘图标**：单击隐藏 / 显示
-- **macOS 权限**：系统设置 → 隐私与安全性 → **输入监控** → 勾选 `NaiFrogPet`。没授权时桌宠仍会显示、跟随鼠标、能摸头，但不会对打字有反应
+- **macOS 权限**：系统设置 → 隐私与安全性 → **辅助功能** → 勾选 `NaiFrogPet`。没授权时桌宠仍会显示、跟随鼠标、能摸头，但**完全不会对打字有反应**
+
+### 为什么是「辅助功能」而不是「输入监控」
+
+容易踩的坑。看一眼依赖库的实际实现就清楚了：
+
+- `uiohook-napi` 底层是 libuiohook，`input_hook.c:1176` 创建事件监听用的是 **`kCGEventTapOptionDefault`（主动 tap）**，不是 `kCGEventTapOptionListenOnly`
+- `input_hook.c:1272` 在起循环前先调 `is_accessibility_enabled()`，也就是 `AXIsProcessTrustedWithOptions(kAXTrustedCheckOptionPrompt)`
+- 校验不过就直接返回 `UIOHOOK_ERROR_AXAPI_DISABLED` 并打印 `hook_run [1405]: Accessibility API is disabled!`
+
+主动 tap 要的是 **辅助功能**；只用「输入监控」是收不到任何键的——旧文档写错成输入监控，就是"给了权限还是没反应"的直接原因。
+
+而且 `uIOhook.start()` 是异步的、**失败也不抛异常**，所以应用必须自己用 `systemPreferences.isTrustedAccessibilityClient(false)` 判断。本项目已按这个逻辑处理：没权限时顶部常驻一条可点击的提示、托盘显示「键盘监听：未开启」、点击直接跳到**辅助功能**页；用户在设置里勾上之后**不用重启**，最多 2 秒自动挂上钩子。
 
 ---
 
@@ -132,7 +144,7 @@ xattr -dr com.apple.quarantine /Applications/NaiFrogPet.app
 - 帧表的转身是**整身转**，不是只转头
 - macOS 包仅 arm64；Intel Mac 需要 `npm run dist:mac -- --x64`
 - 未做代码签名与公证，见上节
-- **权限判断查错了 TCC 项**：`app/main.js` 用 `systemPreferences.isTrustedAccessibilityClient()` 判断，它查的是「辅助功能」，而 uiohook 的 `CGEventTap` 需要的是「输入监控」（`kTCCServiceListenEvent`）。结果可能每次启动多弹一次授权请求，且输入监控没给时状态也可能显示已开启。更稳的写法是「启动后 N 秒没收到按键事件就提示去开输入监控」
+- **ad-hoc 签名会让 TCC 授权失效**：每次重新签名 cdhash 都变，macOS 认的是签名，所以升级安装包后要**重新授权一次**（先在列表里删掉旧的 `NaiFrogPet` 再重新勾选）。要彻底避免，得用固定的自签名证书或 Developer ID 签名
 - **素材有两份且不完全一致**：`app/assets` 与 `assets` 里 `angry/hype/side/tired` 四个 webp 是不同版本（宽度差 1~2px），打包进 app 的是 `app/assets` 那份。改素材时注意不要只改一处
 
 ---

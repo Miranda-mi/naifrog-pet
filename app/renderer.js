@@ -115,9 +115,9 @@
       bridge.onHookStatus(function (s) {
         if (s && s.ok) { pill.classList.remove("show"); }
         else {
-          pill.innerHTML = s && s.message ? s.message : "点这里开启<b>键盘监听</b>权限";
+          pill.innerHTML = s && s.message ? s.message : "点这里开启<b>辅助功能</b>权限";
           pill.classList.add("show");
-          setTimeout(function () { pill.classList.remove("show"); }, 12000);
+          // 权限没给就一直留着：这是用户必须处理的问题，12 秒后自动消失只会让人以为没事
         }
       });
     }

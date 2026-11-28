@@ -12,6 +12,7 @@ const state = {
   dragging: null,
   clickThrough: true,
   hookReady: false,
+  hookStarted: false,
   hookMessage: "",
   firstRun: true
 };
@@ -93,7 +94,35 @@ function createWindow() {
 
 // ---------------------------------------------------------------- input
 
-function startKeyHook() {
+// libuiohook 在 macOS 上创建的是 active event tap（kCGEventTapOptionDefault），
+// 需要的是「辅助功能」权限，而不是「输入监控」。没权限时 hook_run() 直接返回
+// UIOHOOK_ERROR_AXAPI_DISABLED；而 uIOhook.start() 是异步的、不会抛异常，
+// 所以必须自己用 AXIsProcessTrusted 判断，否则界面会显示"已开启"但一个键都收不到。
+function axTrusted() {
+  if (process.platform !== "darwin") return true;
+  try { return systemPreferences.isTrustedAccessibilityClient(false); } catch (e) { return false; }
+}
+
+// 用户去设置里勾上权限后不需要重启 App：轮询到已授权就自己把钩子挂上。
+let axWatchTimer = null;
+function watchAccessibility() {
+  if (process.platform !== "darwin" || axWatchTimer) return;
+  axWatchTimer = setInterval(() => {
+    if (!axTrusted()) return;
+    clearInterval(axWatchTimer);
+    axWatchTimer = null;
+    startKeyHook(true);
+  }, 2000);
+}
+
+function startKeyHook(retry) {
+  if (state.hookStarted && !retry) return;
+  if (!axTrusted()) {
+    notifyHook(false, "需要「辅助功能」权限：系统设置 → 隐私与安全性 → 辅助功能 → 勾选 NaiFrogPet");
+    try { systemPreferences.isTrustedAccessibilityClient(true); } catch (e) {}
+    watchAccessibility();
+    return;
+  }
   let hook;
   try {
     hook = require("uiohook-napi");
@@ -125,22 +154,21 @@ function startKeyHook() {
     state.win.webContents.send("key", label);
   });
 
+  state.hookStarted = true;
   try {
     uIOhook.start();
-    state.hookReady = true;
     notifyHook(true, "");
-    if (process.platform === "darwin" && !systemPreferences.isTrustedAccessibilityClient(false)) {
-      notifyHook(false, "需要在系统设置里授予键盘监听权限");
-      try { systemPreferences.isTrustedAccessibilityClient(true); } catch {}
-    }
   } catch (e) {
-    notifyHook(false, "全局键盘监听启动失败，请在系统设置里授予权限");
+    state.hookStarted = false;
+    notifyHook(false, "全局键盘监听启动失败，请确认已授予「辅助功能」权限");
   }
 }
 
 function notifyHook(ok, message) {
   state.hookReady = ok;
   state.hookMessage = message;
+  // 落盘一份状态，方便排查"给了权限但没反应"（读 userData/naifrog-pet.json 即可看到）
+  saveStore({ hookOk: !!ok, hookMsg: message || "" });
   if (state.win) state.win.webContents.send("hook-status", { ok, message });
   if (state.tray) buildTrayMenu();
 }
@@ -188,7 +216,8 @@ ipcMain.on("drag-end", () => {
 
 function openSettings() {
   if (process.platform === "darwin") {
-    shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");
+    // libuiohook 用 active event tap，缺的是「辅助功能」，不是「输入监控」
+    shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
   } else if (process.platform === "win32") {
     shell.openExternal("ms-settings:privacy-broadfilesystemaccess");
   }
@@ -225,7 +254,7 @@ function buildTrayMenu() {
     { label: "回到右下角", click: resetPosition },
     { type: "separator" },
     { label: "键盘监听：" + (state.hookReady ? "已开启" : "未开启"), enabled: false },
-    { label: "打开输入监控设置…", click: openSettings },
+    { label: "打开辅助功能设置…", click: openSettings },
     { type: "separator" },
     { label: "退出", click: () => app.quit() }
   ]);
