@@ -14,10 +14,12 @@
 
 ## 下载
 
+安装包统一放在 [`naifrog-pet-download`](https://github.com/Miranda-mi/naifrog-pet-download)：
+
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| macOS（Apple 芯片） | [`NaiFrogPet-1.0.1-arm64-mac.zip`](https://github.com/s15224207965-ai/naifrog-pet/releases/latest) | 已修复「已损坏」，首次打开仍需解除隔离，见下文 |
-| Windows x64 | [`NaiFrogPet-1.0.0-win.zip`](https://github.com/s15224207965-ai/naifrog-pet/releases/latest) | 免安装，整包解压后双击 exe |
+| macOS（Apple 芯片） | [`NaiFrogPet-1.0.2-arm64-mac.zip`](https://github.com/Miranda-mi/naifrog-pet-download/releases/latest) | 首次打开需解除隔离 + 授予「辅助功能」，见下文 |
+| Windows x64 | [`NaiFrogPet-1.0.0-win.zip`](https://github.com/Miranda-mi/naifrog-pet-download/releases/latest) | 免安装，整包解压后双击 exe |
 | 不想装 | [`demo/奶蛙桌宠-演示.html`](demo/奶蛙桌宠-演示.html) | 双击即看 |
 
 ---
