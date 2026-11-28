@@ -12,6 +12,14 @@
 
 ![十种状态](docs/previews/十种状态.jpg)
 
+## 下载
+
+| 平台 | 文件 | 说明 |
+| --- | --- | --- |
+| macOS（Apple 芯片） | [`NaiFrogPet-1.0.1-arm64-mac.zip`](https://github.com/s15224207965-ai/naifrog-pet/releases/latest) | 已修复「已损坏」，首次打开仍需解除隔离，见下文 |
+| Windows x64 | [`NaiFrogPet-1.0.0-win.zip`](https://github.com/s15224207965-ai/naifrog-pet/releases/latest) | 免安装，整包解压后双击 exe |
+| 不想装 | [`demo/奶蛙桌宠-演示.html`](demo/奶蛙桌宠-演示.html) | 双击即看 |
+
 ---
 
 ## 快速开始
@@ -124,6 +132,8 @@ xattr -dr com.apple.quarantine /Applications/NaiFrogPet.app
 - 帧表的转身是**整身转**，不是只转头
 - macOS 包仅 arm64；Intel Mac 需要 `npm run dist:mac -- --x64`
 - 未做代码签名与公证，见上节
+- **权限判断查错了 TCC 项**：`app/main.js` 用 `systemPreferences.isTrustedAccessibilityClient()` 判断，它查的是「辅助功能」，而 uiohook 的 `CGEventTap` 需要的是「输入监控」（`kTCCServiceListenEvent`）。结果可能每次启动多弹一次授权请求，且输入监控没给时状态也可能显示已开启。更稳的写法是「启动后 N 秒没收到按键事件就提示去开输入监控」
+- **素材有两份且不完全一致**：`app/assets` 与 `assets` 里 `angry/hype/side/tired` 四个 webp 是不同版本（宽度差 1~2px），打包进 app 的是 `app/assets` 那份。改素材时注意不要只改一处
 
 ---
 
