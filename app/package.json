@@ -3,13 +3,14 @@
   "version": "1.0.2",
   "description": "奶蛙桌宠 — 打字爪子动、跟鼠标转头、摸头、情绪计时",
   "main": "main.js",
-  "author": "",
+  "author": "Miranda Shan <326379016+s15224207965-ai@users.noreply.github.com>",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac",
-    "dist:win": "electron-builder --win"
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
   },
   "dependencies": {
     "uiohook-napi": "^1.5.5"
@@ -69,6 +70,40 @@
         }
       ]
     },
-    "npmRebuild": false
-  }
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "executableName": "naifrog-pet",
+      "maintainer": "Miranda Shan <326379016+s15224207965-ai@users.noreply.github.com>",
+      "synopsis": "奶蛙桌宠 — 桌面宠物",
+      "description": "一只住在桌面上的奶蛙：打字跟着敲键盘、跟鼠标转头、摸头、情绪计时。",
+      "desktop": {
+        "entry": {
+          "Name": "NaiFrog Pet",
+          "Comment": "奶蛙桌宠 — 打字爪子动、跟鼠标转头、摸头",
+          "Categories": "Utility;",
+          "StartupWMClass": "NaiFrogPet"
+        }
+      },
+      "artifactName": "NaiFrogPet-${version}-linux-${arch}.${ext}",
+      "syncDesktopName": true
+    }
+  },
+  "homepage": "https://github.com/Miranda-mi/naifrog-pet",
+  "desktopName": "NaiFrogPet.desktop"
 }

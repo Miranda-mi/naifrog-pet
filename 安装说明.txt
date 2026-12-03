@@ -30,8 +30,20 @@
 3. 如果 SmartScreen 拦截：更多信息 → 仍要运行
 4. 托盘区会出现奶蛙图标；右键奶蛙有菜单；拖动身体换位置
 
+【Linux（x86_64）】
+方式一（推荐，免安装）：给 AppImage 加执行权限后直接运行
+    chmod +x NaiFrogPet-1.0.2-linux-x86_64.AppImage
+    ./NaiFrogPet-1.0.2-linux-x86_64.AppImage
+  若报 SUID sandbox 错误（Ubuntu 24.04+ 常见），追加 --no-sandbox
+方式二：解压 tar.gz 后运行 naifrog-pet
+    tar -xzf NaiFrogPet-1.0.2-linux-x64.tar.gz && cd NaiFrogPet-1.0.2-linux-x64 && ./naifrog-pet
+  （想免 --no-sandbox：sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox）
+Linux 无需授权：键盘钩子走 X11 XRecord，没有 TCC 那套权限
+★ 只支持 X11 / XWayland；原生 Wayland 下抓不到其它程序的按键
+★ 透明窗口依赖合成器；没有合成器时背景会发黑
+
 【怎么用】
-- 打字：任意软件里打字都算（mac 需「辅助功能」权限）
+- 打字：任意软件里打字都算（mac 需「辅助功能」权限；Linux 无需授权，但要 X11）
 - 连续打字 5 秒 → 累瘫（坐着慢慢敲、眼皮耷拉、流汗）
 - 连续打字 10 秒 → 生气（边敲键盘边瞪你，头上两枚 💢）
 - 停手 8 秒 → 情绪回落

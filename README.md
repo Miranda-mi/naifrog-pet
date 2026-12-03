@@ -20,6 +20,8 @@
 | --- | --- | --- | --- |
 | macOS（Apple 芯片 M1/M2/M3/M4） | [**NaiFrogPet-1.0.2-arm64-mac.zip**](https://github.com/Miranda-mi/naifrog-pet/releases/download/v1.0.2/NaiFrogPet-1.0.2-arm64-mac.zip) | 1.0.2 | 119.5 MB |
 | Windows（64 位） | [**NaiFrogPet-1.0.0-win.zip**](https://github.com/Miranda-mi/naifrog-pet/releases/download/v1.0.2/NaiFrogPet-1.0.0-win.zip) | 1.0.0 | 150.7 MB |
+| Linux（x86_64） | [**NaiFrogPet-1.0.2-linux-x86_64.AppImage**](https://github.com/Miranda-mi/naifrog-pet/releases/download/v1.0.2/NaiFrogPet-1.0.2-linux-x86_64.AppImage) | 1.0.2 | 125 MB |
+| Linux（x86_64，免 AppImage） | [**NaiFrogPet-1.0.2-linux-x64.tar.gz**](https://github.com/Miranda-mi/naifrog-pet/releases/download/v1.0.2/NaiFrogPet-1.0.2-linux-x64.tar.gz) | 1.0.2 | 119 MB |
 
 也可以直接去 [Releases](../../releases) 页。安装包不进 git（GitHub 单文件 100MB 限制），只挂 Release。
 
@@ -52,6 +54,38 @@
 ### Windows
 
 整包解压到固定文件夹（**不要**只把 exe 单独拷出来，同目录 dll / resources 必须一起），双击 `NaiFrogPet.exe`；SmartScreen 拦截时点「更多信息 → 仍要运行」。托盘区会出现奶蛙图标。
+
+### Linux（x86_64）
+
+**方式一：AppImage（推荐，免安装）**
+
+```bash
+chmod +x NaiFrogPet-1.0.2-linux-x86_64.AppImage
+./NaiFrogPet-1.0.2-linux-x86_64.AppImage
+```
+
+如果提示 `The SUID sandbox helper binary was found, but is not configured correctly`（Ubuntu 24.04+ 常见），加参数即可：
+
+```bash
+./NaiFrogPet-1.0.2-linux-x86_64.AppImage --no-sandbox
+```
+
+**方式二：tar.gz（解压即用）**
+
+```bash
+tar -xzf NaiFrogPet-1.0.2-linux-x64.tar.gz
+cd NaiFrogPet-1.0.2-linux-x64
+./naifrog-pet
+```
+
+若要避免 `--no-sandbox`，修好沙箱权限：
+
+```bash
+sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+./naifrog-pet
+```
+
+**Linux 注意**：需要 X11（或 XWayland）——键盘钩子走 XRecord，**原生 Wayland 会话下抓不到其它应用的按键**；透明窗口依赖合成器，没有合成器时背景会变黑。托盘图标在部分桌面环境需要 `libappindicator3`。
 
 ---
 
@@ -106,6 +140,7 @@ npm start            # 开发运行（需要 Node 18+）
 
 npm run dist:mac     # 在 macOS 上执行，产出 arm64 zip / dir
 npm run dist:win     # 建议在 Windows 上执行
+npm run dist:linux   # AppImage + tar.gz（可在 macOS 交叉打 x64）
 ```
 
 打包前 `app/pet.js` 要同步：`cp ../src/pet.js ./pet.js`；演示页由 `python3 tools/build_demo.py` 重新生成。
@@ -143,6 +178,7 @@ node tools/selftest.js       # 状态机 16 项断言
 ## 已知限制
 
 - macOS 包仅 arm64；Intel Mac 需 `npm run dist:mac -- --x64`
+- Linux 包仅 x86_64（AppImage + tar.gz）；deb / rpm 需在 Linux 主机上打（macOS 缺 GNU tar，fpm 跑不起来）
 - 未做苹果公证：首次打开要走上面第 2 步
 - **换新版本后要重新授权一次**：macOS 按代码签名认应用，ad-hoc 重签后 cdhash 变了，旧授权失效。列表里若已有 `NaiFrogPet` 但没反应，先 `−` 删掉再重新添加
 - 打字检测依赖系统级键盘钩子，个别安全软件 / 游戏反作弊会拦截
